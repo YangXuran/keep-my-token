@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="KMT Signer" />
+  <title>KMT Approval Signer</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #151b26;
+      --border: #263042;
+      --text: #edf2f7;
+      --muted: #8b9bb4;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: env(safe-area-inset-top, 16px) 16px env(safe-area-inset-bottom, 24px);
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      max-width: 480px;
+      margin-inline: auto;
+    }
+    h1 { font-size: 20px; margin: 14px 0 4px; display: flex; align-items: center; gap: 8px; }
+    .sub { color: var(--muted); font-size: 13px; margin: 0 0 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; letter-spacing: 0.02em; }
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0d121c;
+      color: var(--text);
+      font-size: 15px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .chip {
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #0d121c;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--accent-soft); border-color: var(--accent); color: #93c5fd; }
+    .token-box {
+      text-align: center;
+      padding: 18px 12px;
+      border-radius: 14px;
+      background: #0d121c;
+      border: 1px solid var(--border);
+    }
+    .token-val {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #fff;
+      word-break: break-all;
+    }
+    .bar-wrap { height: 5px; background: #1e2636; border-radius: 99px; overflow: hidden; margin: 14px 0 8px; }
+    .bar { height: 100%; background: var(--accent); transition: width 0.25s linear; }
+    .meta-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 12px;
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn.ok { background: var(--ok); }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <h1>🔐 KMT Approval Signer</h1>
+  <p class="sub">离线 HMAC-SHA256 审批签名器 · 密钥仅存于本机浏览器</p>
+
+  <div class="card" id="keyCard">
+    <label for="masterKey">主审批密钥 (Hex, 来自 kmt approval init)</label>
+    <input id="masterKey" type="password" placeholder="粘贴 64 位 Hex 主密钥" autocomplete="off" spellcheck="false" />
+    <div class="row">
+      <button class="btn-ghost" id="toggleKeyBtn" type="button">显示/隐藏</button>
+      <button class="btn-ghost" id="saveKeyBtn" type="button">保存密钥到本机</button>
+      <button class="btn-ghost" id="clearKeyBtn" type="button">清除</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label for="credId">目标凭据 ID (cred_id)</label>
+    <input id="credId" type="text" placeholder="例如: prod-bastion" autocomplete="off" autocapitalize="none" spellcheck="false" />
+    <div class="chips" id="recentCreds"></div>
+
+    <label style="margin-top:14px;">租约时长 / 次数 (Grant)</label>
+    <div class="chips" id="grantChips">
+      <button class="chip" data-grant="1x" type="button">单次 1x</button>
+      <button class="chip" data-grant="5m" type="button">5分钟</button>
+      <button class="chip active" data-grant="15m" type="button">15分钟</button>
+      <button class="chip" data-grant="30m" type="button">30分钟</button>
+      <button class="chip" data-grant="1h" type="button">1小时</button>
+      <button class="chip" data-grant="2h" type="button">2小时</button>
+    </div>
+    <input id="customGrant" style="margin-top:10px;" type="text" value="15m" placeholder="自定义: 如 10m, 45m, 3x" autocapitalize="none" />
+  </div>
+
+  <div class="card">
+    <div class="token-box">
+      <div class="token-val" id="tokenOut">--</div>
+      <div class="bar-wrap"><div class="bar" id="progressBar" style="width:100%"></div></div>
+      <div class="meta-row">
+        <span id="scopeLabel">未配置密钥或凭据 ID</span>
+        <span id="countdown">30s</span>
+      </div>
+    </div>
+    <button class="btn" id="copyBtn" type="button">复制审批码发给 AI</button>
+  </div>
+
+  <script>
+    // Pure JS SHA-256 + HMAC-SHA256 (works offline on iPhone Safari even over plain HTTP LAN!)
+    const K = new Uint32Array([
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+    ]);
+    function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+    function sha256(bytes) {
+      const len = bytes.length;
+      const bitLen = len * 8;
+      const padLen = ((len + 9 + 63) >> 6) << 6;
+      const buf = new Uint8Array(padLen);
+      buf.set(bytes);
+      buf[len] = 0x80;
+      const dv = new DataView(buf.buffer);
+      dv.setUint32(padLen - 8, Math.floor(bitLen / 0x100000000), false);
+      dv.setUint32(padLen - 4, bitLen >>> 0, false);
+
+      let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+      const w = new Uint32Array(64);
+      for (let off = 0; off < padLen; off += 64) {
+        for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4, false);
+        for (let i = 16; i < 64; i++) {
+          const s0 = rotr(w[i-15], 7) ^ rotr(w[i-15], 18) ^ (w[i-15] >>> 3);
+          const s1 = rotr(w[i-2], 17) ^ rotr(w[i-2], 19) ^ (w[i-2] >>> 10);
+          w[i] = (w[i-16] + s0 + w[i-7] + s1) >>> 0;
+        }
+        let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+        for (let i = 0; i < 64; i++) {
+          const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+          const ch = (e & f) ^ (~e & g);
+          const t1 = (h + S1 + ch + K[i] + w[i]) >>> 0;
+          const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const t2 = (S0 + maj) >>> 0;
+          h=g; g=f; f=e; e=(d + t1) >>> 0; d=c; c=b; b=a; a=(t1 + t2) >>> 0;
+        }
+        h0=(h0+a)>>>0; h1=(h1+b)>>>0; h2=(h2+c)>>>0; h3=(h3+d)>>>0;
+        h4=(h4+e)>>>0; h5=(h5+f)>>>0; h6=(h6+g)>>>0; h7=(h7+h)>>>0;
+      }
+      const out = new Uint8Array(32);
+      const odv = new DataView(out.buffer);
+      [h0,h1,h2,h3,h4,h5,h6,h7].forEach((v, i) => odv.setUint32(i * 4, v, false));
+      return out;
+    }
+    function hmacSha256(keyBytes, msgBytes) {
+      let key = keyBytes;
+      if (key.length > 64) key = sha256(key);
+      const ipad = new Uint8Array(64).fill(0x36);
+      const opad = new Uint8Array(64).fill(0x5c);
+      for (let i = 0; i < key.length; i++) {
+        ipad[i] ^= key[i];
+        opad[i] ^= key[i];
+      }
+      const inner = new Uint8Array(64 + msgBytes.length);
+      inner.set(ipad); inner.set(msgBytes, 64);
+      const innerHash = sha256(inner);
+      const outer = new Uint8Array(64 + 32);
+      outer.set(opad); outer.set(innerHash, 64);
+      return sha256(outer);
+    }
+    function hexToBytes(hex) {
+      const clean = hex.trim().replace(/^0x/i, '');
+      if (!clean || clean.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(clean)) return null;
+      const out = new Uint8Array(clean.length / 2);
+      for (let i = 0; i < out.length; i++) out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+      return out;
+    }
+    function computeKmtCode(keyBytes, timeStep, credId, grant) {
+      const msg = new TextEncoder().encode(`${timeStep}|${credId}|${grant}`);
+      const sum = hmacSha256(keyBytes, msg);
+      const off = sum[sum.length - 1] & 0x0f;
+      const bin = (((sum[off] & 0x7f) << 24) | (sum[off+1] << 16) | (sum[off+2] << 8) | sum[off+3]) >>> 0;
+      return String(bin % 1000000).padStart(6, '0');
+    }
+
+    // UI Logic
+    const LS_KEY = 'kmt_master_key_hex';
+    const LS_CREDS = 'kmt_recent_creds';
+    const masterKeyEl = document.getElementById('masterKey');
+    const credIdEl = document.getElementById('credId');
+    const customGrantEl = document.getElementById('customGrant');
+    const tokenOutEl = document.getElementById('tokenOut');
+    const progressBarEl = document.getElementById('progressBar');
+    const countdownEl = document.getElementById('countdown');
+    const scopeLabelEl = document.getElementById('scopeLabel');
+    const recentCredsEl = document.getElementById('recentCreds');
+    const copyBtn = document.getElementById('copyBtn');
+
+    masterKeyEl.value = localStorage.getItem(LS_KEY) || '';
+
+    function loadRecentCreds() {
+      try { return JSON.parse(localStorage.getItem(LS_CREDS) || '[]'); } catch { return []; }
+    }
+    function saveRecentCred(id) {
+      if (!id) return;
+      const list = [id, ...loadRecentCreds().filter(x => x !== id)].slice(0, 6);
+      localStorage.setItem(LS_CREDS, JSON.stringify(list));
+      renderRecentCreds();
+    }
+    function renderRecentCreds() {
+      recentCredsEl.innerHTML = '';
+      loadRecentCreds().forEach(id => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip' + (credIdEl.value.trim() === id ? ' active' : '');
+        b.textContent = id;
+        b.onclick = () => { credIdEl.value = id; renderRecentCreds(); tick(); };
+        recentCredsEl.appendChild(b);
+      });
+    }
+
+    document.getElementById('toggleKeyBtn').onclick = () => {
+      masterKeyEl.type = masterKeyEl.type === 'password' ? 'text' : 'password';
+    };
+    document.getElementById('saveKeyBtn').onclick = () => {
+      localStorage.setItem(LS_KEY, masterKeyEl.value.trim());
+      tick();
+    };
+    document.getElementById('clearKeyBtn').onclick = () => {
+      localStorage.removeItem(LS_KEY);
+      masterKeyEl.value = '';
+      tick();
+    };
+
+    document.querySelectorAll('#grantChips .chip').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#grantChips .chip').forEach(x => x.classList.remove('active'));
+        btn.classList.add('active');
+        customGrantEl.value = btn.dataset.grant;
+        tick();
+      };
+    });
+
+    [masterKeyEl, credIdEl, customGrantEl].forEach(el => el.addEventListener('input', tick));
+
+    let currentToken = '';
+    function tick() {
+      const nowSec = Math.floor(Date.now() / 1000);
+      const step = Math.floor(nowSec / 30);
+      const rem = 30 - (nowSec % 30);
+      countdownEl.textContent = `${rem}s`;
+      progressBarEl.style.width = `${(rem / 30) * 100}%`;
+      progressBarEl.style.background = rem <= 6 ? 'var(--warn)' : 'var(--accent)';
+
+      const keyBytes = hexToBytes(masterKeyEl.value);
+      const credId = credIdEl.value.trim();
+      const grant = customGrantEl.value.trim().toLowerCase();
+
+      if (!keyBytes || !credId || !grant) {
+        currentToken = '';
+        tokenOutEl.textContent = '--';
+        scopeLabelEl.textContent = !keyBytes ? '请先粘贴 64 位 Hex 主密钥' : '请输入凭据 ID 与租约时长';
+        return;
+      }
+      const code = computeKmtCode(keyBytes, step, credId, grant);
+      currentToken = `${grant}-${code}`;
+      tokenOutEl.textContent = currentToken;
+      scopeLabelEl.textContent = `绑定目标: ${credId}`;
+    }
+
+    copyBtn.onclick = async () => {
+      if (!currentToken) return;
+      saveRecentCred(credIdEl.value.trim());
+      try {
+        await navigator.clipboard.writeText(currentToken);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = currentToken;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      copyBtn.textContent = `已复制 ${currentToken}`;
+      copyBtn.classList.add('ok');
+      setTimeout(() => {
+        copyBtn.textContent = '复制审批码发给 AI';
+        copyBtn.classList.remove('ok');
+      }, 1600);
+    };
+
+    renderRecentCreds();
+    tick();
+    setInterval(tick, 500);
+  </script>
+</body>
+</html>

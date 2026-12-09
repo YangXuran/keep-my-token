@@ -1,0 +1,5 @@
+/kmt
+/kmt.exe
+/dist/
+*.tmp
+.DS_Store
