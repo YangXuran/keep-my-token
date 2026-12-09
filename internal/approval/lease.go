@@ -26,7 +26,7 @@ type leaseState struct {
 	Consumed map[string]int64 `json:"consumed"` // fingerprint -> expiry unix timestamp
 }
 
-// Store manages approval leases and replay protection in ~/.kmt/leases.json.
+// Store manages approval leases and replay protection in ~/.kpt/leases.json.
 type Store struct {
 	mu   sync.Mutex
 	path string
@@ -164,7 +164,7 @@ func (s *Store) CheckAndConsume(v vault.Vault, credID, inlineToken string, now t
 
 	l, ok := st.Leases[credID]
 	if !ok {
-		return nil, fmt.Errorf("%w: credential %q requires human approval.\nAsk the human for a signed approval token for cred_id=%q (e.g. 15m-XXXXXX or 1x-XXXXXX), then retry with `--approval <token>` or run `kmt approval grant --id %s --token <token>`",
+		return nil, fmt.Errorf("%w: credential %q requires human approval.\nAsk the human for a signed approval token for cred_id=%q (e.g. 15m-XXXXXX or 1x-XXXXXX), then retry with `--approval <token>` or run `kpt approval grant --id %s --token <token>`",
 			ErrApprovalRequired, credID, credID, credID)
 	}
 

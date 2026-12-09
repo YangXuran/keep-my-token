@@ -85,7 +85,7 @@ func (b *TicketBroker) handleRedeem(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if r.Header.Get("X-KMT-Ticket") != b.ticket {
+	if r.Header.Get("X-KPT-Ticket") != b.ticket {
 		http.Error(w, "invalid ticket", http.StatusUnauthorized)
 		return
 	}
@@ -109,7 +109,7 @@ func (b *TicketBroker) handleReady(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if r.Header.Get("X-KMT-Ticket") != b.ticket {
+	if r.Header.Get("X-KPT-Ticket") != b.ticket {
 		http.Error(w, "invalid ticket", http.StatusUnauthorized)
 		return
 	}
@@ -148,7 +148,7 @@ func RedeemTicket(brokerAddr, ticket string) (*AuthPayload, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("X-KMT-Ticket", ticket)
+	req.Header.Set("X-KPT-Ticket", ticket)
 	client := &http.Client{Timeout: 10 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
@@ -175,7 +175,7 @@ func ReportReady(brokerAddr, ticket string, rep ReadyReport) error {
 	if err != nil {
 		return err
 	}
-	req.Header.Set("X-KMT-Ticket", ticket)
+	req.Header.Set("X-KPT-Ticket", ticket)
 	req.Header.Set("Content-Type", "application/json")
 	client := &http.Client{Timeout: 5 * time.Second}
 	resp, err := client.Do(req)

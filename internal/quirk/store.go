@@ -14,7 +14,7 @@ import (
 
 var ErrRecipeNotFound = errors.New("quirk recipe not found")
 
-// Store manages ~/.kmt/quirks/<id>.yaml (login recipes) and ~/.kmt/quirks/<id>.md (Agent skill notes).
+// Store manages ~/.kpt/quirks/<id>.yaml (login recipes) and ~/.kpt/quirks/<id>.md (Agent skill notes).
 type Store struct {
 	dir string
 }
@@ -68,7 +68,7 @@ func (s *Store) LoadRecipe(id string) (*Recipe, error) {
 	return &rec, nil
 }
 
-// SaveRecipe writes the structured login recipe to ~/.kmt/quirks/<id>.yaml.
+// SaveRecipe writes the structured login recipe to ~/.kpt/quirks/<id>.yaml.
 func (s *Store) SaveRecipe(rec *Recipe) error {
 	if err := os.MkdirAll(s.dir, 0o700); err != nil {
 		return err
@@ -95,7 +95,7 @@ func (s *Store) LoadNote(id string) (string, error) {
 	return string(data), nil
 }
 
-// AppendNote records a new agent-discovered quirk note into ~/.kmt/quirks/<id>.md.
+// AppendNote records a new agent-discovered quirk note into ~/.kpt/quirks/<id>.md.
 // If scrub is provided, any secret values are automatically redacted before writing to disk.
 func (s *Store) AppendNote(id string, text string, scrub *redactor.Redactor) error {
 	if err := os.MkdirAll(s.dir, 0o700); err != nil {

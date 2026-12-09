@@ -50,7 +50,7 @@ func newApprovalCmd(globalProfile *string) *cobra.Command {
 			fmt.Println()
 			fmt.Println("  " + hexKey)
 			fmt.Println()
-			fmt.Println("Tip: run `kmt approval serve-signer` to open the signer on your iPhone Safari and tap 'Add to Home Screen'.")
+			fmt.Println("Tip: run `kpt approval serve-signer` to open the signer on your iPhone Safari and tap 'Add to Home Screen'.")
 			return nil
 		},
 	}
@@ -193,7 +193,7 @@ func newApprovalCmd(globalProfile *string) *cobra.Command {
 			return nil
 		},
 	}
-	exportCmd.Flags().StringVarP(&exportOut, "out", "o", "kmt-signer.html", "Output HTML file path")
+	exportCmd.Flags().StringVarP(&exportOut, "out", "o", "kpt-signer.html", "Output HTML file path")
 
 	var serveAddr string
 	serveCmd := &cobra.Command{

@@ -23,7 +23,7 @@ func (k *KeyringVault) BackendName() string {
 
 // Probe checks whether the OS keyring is reachable (e.g. fails cleanly on headless Linux).
 func (k *KeyringVault) Probe() error {
-	_, err := keyring.Get(keyringService, "__kmt_probe__")
+	_, err := keyring.Get(keyringService, "__kpt_probe__")
 	if err == nil || errors.Is(err, keyring.ErrNotFound) {
 		return nil
 	}

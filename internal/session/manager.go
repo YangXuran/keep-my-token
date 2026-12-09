@@ -14,9 +14,9 @@ import (
 	"time"
 )
 
-const tmuxSocketName = "kmt"
+const tmuxSocketName = "kpt"
 
-// SessionRecord persists metadata about an active high-security session in ~/.kmt/sessions/<id>.json.
+// SessionRecord persists metadata about an active high-security session in ~/.kpt/sessions/<id>.json.
 type SessionRecord struct {
 	ID          string    `json:"id"`
 	Backend     string    `json:"backend"` // "tmux" or "builtin"
@@ -129,7 +129,7 @@ func (m *Manager) Open(payload *AuthPayload, backendPref string) (*SessionRecord
 }
 
 func (m *Manager) openTmux(credID string, broker *TicketBroker) (*SessionRecord, error) {
-	sessName := "kmt_" + strings.NewReplacer("/", "_", "-", "_", ".", "_", ":", "_").Replace(credID)
+	sessName := "kpt_" + strings.NewReplacer("/", "_", "-", "_", ".", "_", ":", "_").Replace(credID)
 	// Kill stale tmux session with same name if any.
 	_ = exec.Command("tmux", "-L", tmuxSocketName, "kill-session", "-t", sessName).Run()
 
@@ -263,7 +263,7 @@ func (m *Manager) List() ([]SessionRecord, error) {
 func (m *Manager) Exec(id string, command string, timeout time.Duration) (string, error) {
 	rec, err := m.LoadRecord(id)
 	if err != nil {
-		return "", fmt.Errorf("no active session for %q (run `kmt session open --id %s` first)", id, id)
+		return "", fmt.Errorf("no active session for %q (run `kpt session open --id %s` first)", id, id)
 	}
 	if !m.isAlive(rec) {
 		_ = m.RemoveRecord(id)
@@ -283,7 +283,7 @@ func (m *Manager) execTmux(rec *SessionRecord, command string, timeout time.Dura
 	if timeout <= 0 {
 		timeout = 30 * time.Second
 	}
-	tag := fmt.Sprintf("KMT_%d", time.Now().UnixNano())
+	tag := fmt.Sprintf("KPT_%d", time.Now().UnixNano())
 	startMark := "__" + tag + "_START__"
 	endMark := "__" + tag + "_END__"
 
@@ -387,7 +387,7 @@ func (m *Manager) Attach(id string) error {
 		return fmt.Errorf("no active session for %q", id)
 	}
 	if rec.Backend != "tmux" {
-		return fmt.Errorf("interactive attach requires tmux backend (current backend is %q; use `kmt session exec` or `kmt session read`, or install tmux for shared window attach)", rec.Backend)
+		return fmt.Errorf("interactive attach requires tmux backend (current backend is %q; use `kpt session exec` or `kpt session read`, or install tmux for shared window attach)", rec.Backend)
 	}
 	cmd := exec.Command("tmux", "-L", rec.TmuxSocket, "attach-session", "-t", rec.TmuxName)
 	cmd.Stdin = os.Stdin

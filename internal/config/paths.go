@@ -18,15 +18,15 @@ type Paths struct {
 	LeasesFile   string
 }
 
-// Resolve returns the resolved Paths, respecting KMT_HOME if set.
+// Resolve returns the resolved Paths, respecting KPT_HOME if set.
 func Resolve() (*Paths, error) {
-	home := os.Getenv("KMT_HOME")
+	home := os.Getenv("KPT_HOME")
 	if home == "" {
 		userHome, err := os.UserHomeDir()
 		if err != nil {
 			return nil, err
 		}
-		home = filepath.Join(userHome, ".kmt")
+		home = filepath.Join(userHome, ".kpt")
 	}
 	absHome, err := filepath.Abs(home)
 	if err != nil {

@@ -16,7 +16,7 @@ type LoginStep struct {
 	TimeoutSec int    `yaml:"timeout_sec,omitempty"`  // Defaults to 15s
 }
 
-// Recipe is the machine-executable login playbook stored at ~/.kmt/quirks/<id>.yaml.
+// Recipe is the machine-executable login playbook stored at ~/.kpt/quirks/<id>.yaml.
 type Recipe struct {
 	ID            string      `yaml:"id"`
 	Transport     string      `yaml:"transport"` // "ssh" (default)

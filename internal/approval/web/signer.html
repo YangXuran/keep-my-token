@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="KMT Signer" />
-  <title>KMT Approval Signer</title>
+  <meta name="apple-mobile-web-app-title" content="KPT Signer" />
+  <title>KPT Approval Signer</title>
   <style>
     :root {
       --bg: #0b0f17;
@@ -105,38 +105,37 @@
       margin-top: 8px;
     }
     .row { display: flex; gap: 8px; align-items: center; }
-    .hidden { display: none; }
   </style>
 </head>
 <body>
-  <h1>🔐 KMT Approval Signer</h1>
-  <p class="sub">离线 HMAC-SHA256 审批签名器 · 密钥仅存于本机浏览器</p>
+  <h1>🔐 KPT Approval Signer</h1>
+  <p class="sub">Offline HMAC-SHA256 signer · Key stored locally in browser only</p>
 
   <div class="card" id="keyCard">
-    <label for="masterKey">主审批密钥 (Hex, 来自 kmt approval init)</label>
-    <input id="masterKey" type="password" placeholder="粘贴 64 位 Hex 主密钥" autocomplete="off" spellcheck="false" />
+    <label for="masterKey">Master Approval Key (64-char Hex from `kpt approval init`)</label>
+    <input id="masterKey" type="password" placeholder="Paste 64-char Hex master key" autocomplete="off" spellcheck="false" />
     <div class="row">
-      <button class="btn-ghost" id="toggleKeyBtn" type="button">显示/隐藏</button>
-      <button class="btn-ghost" id="saveKeyBtn" type="button">保存密钥到本机</button>
-      <button class="btn-ghost" id="clearKeyBtn" type="button">清除</button>
+      <button class="btn-ghost" id="toggleKeyBtn" type="button">Show / Hide</button>
+      <button class="btn-ghost" id="saveKeyBtn" type="button">Save Locally</button>
+      <button class="btn-ghost" id="clearKeyBtn" type="button">Clear</button>
     </div>
   </div>
 
   <div class="card">
-    <label for="credId">目标凭据 ID (cred_id)</label>
-    <input id="credId" type="text" placeholder="例如: prod-bastion" autocomplete="off" autocapitalize="none" spellcheck="false" />
+    <label for="credId">Target Credential ID (cred_id)</label>
+    <input id="credId" type="text" placeholder="e.g. prod-bastion" autocomplete="off" autocapitalize="none" spellcheck="false" />
     <div class="chips" id="recentCreds"></div>
 
-    <label style="margin-top:14px;">租约时长 / 次数 (Grant)</label>
+    <label style="margin-top:14px;">Lease Duration / Use Count (Grant)</label>
     <div class="chips" id="grantChips">
-      <button class="chip" data-grant="1x" type="button">单次 1x</button>
-      <button class="chip" data-grant="5m" type="button">5分钟</button>
-      <button class="chip active" data-grant="15m" type="button">15分钟</button>
-      <button class="chip" data-grant="30m" type="button">30分钟</button>
-      <button class="chip" data-grant="1h" type="button">1小时</button>
-      <button class="chip" data-grant="2h" type="button">2小时</button>
+      <button class="chip" data-grant="1x" type="button">1x (Once)</button>
+      <button class="chip" data-grant="5m" type="button">5m</button>
+      <button class="chip active" data-grant="15m" type="button">15m</button>
+      <button class="chip" data-grant="30m" type="button">30m</button>
+      <button class="chip" data-grant="1h" type="button">1h</button>
+      <button class="chip" data-grant="2h" type="button">2h</button>
     </div>
-    <input id="customGrant" style="margin-top:10px;" type="text" value="15m" placeholder="自定义: 如 10m, 45m, 3x" autocapitalize="none" />
+    <input id="customGrant" style="margin-top:10px;" type="text" value="15m" placeholder="Custom: e.g. 10m, 45m, 3x" autocapitalize="none" />
   </div>
 
   <div class="card">
@@ -144,15 +143,15 @@
       <div class="token-val" id="tokenOut">--</div>
       <div class="bar-wrap"><div class="bar" id="progressBar" style="width:100%"></div></div>
       <div class="meta-row">
-        <span id="scopeLabel">未配置密钥或凭据 ID</span>
+        <span id="scopeLabel">Enter master key &amp; cred_id</span>
         <span id="countdown">30s</span>
       </div>
     </div>
-    <button class="btn" id="copyBtn" type="button">复制审批码发给 AI</button>
+    <button class="btn" id="copyBtn" type="button">Copy Approval Token</button>
   </div>
 
   <script>
-    // Pure JS SHA-256 + HMAC-SHA256 (works offline on iPhone Safari even over plain HTTP LAN!)
+    // Pure JS SHA-256 + HMAC-SHA256 (works offline on iPhone Safari even over plain HTTP LAN)
     const K = new Uint32Array([
       0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
       0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
@@ -225,7 +224,7 @@
       for (let i = 0; i < out.length; i++) out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
       return out;
     }
-    function computeKmtCode(keyBytes, timeStep, credId, grant) {
+    function computeKptCode(keyBytes, timeStep, credId, grant) {
       const msg = new TextEncoder().encode(`${timeStep}|${credId}|${grant}`);
       const sum = hmacSha256(keyBytes, msg);
       const off = sum[sum.length - 1] & 0x0f;
@@ -233,9 +232,8 @@
       return String(bin % 1000000).padStart(6, '0');
     }
 
-    // UI Logic
-    const LS_KEY = 'kmt_master_key_hex';
-    const LS_CREDS = 'kmt_recent_creds';
+    const LS_KEY = 'kpt_master_key_hex';
+    const LS_CREDS = 'kpt_recent_creds';
     const masterKeyEl = document.getElementById('masterKey');
     const credIdEl = document.getElementById('credId');
     const customGrantEl = document.getElementById('customGrant');
@@ -309,13 +307,13 @@
       if (!keyBytes || !credId || !grant) {
         currentToken = '';
         tokenOutEl.textContent = '--';
-        scopeLabelEl.textContent = !keyBytes ? '请先粘贴 64 位 Hex 主密钥' : '请输入凭据 ID 与租约时长';
+        scopeLabelEl.textContent = !keyBytes ? 'Paste your 64-char Hex master key' : 'Enter cred_id and grant';
         return;
       }
-      const code = computeKmtCode(keyBytes, step, credId, grant);
+      const code = computeKptCode(keyBytes, step, credId, grant);
       currentToken = `${grant}-${code}`;
       tokenOutEl.textContent = currentToken;
-      scopeLabelEl.textContent = `绑定目标: ${credId}`;
+      scopeLabelEl.textContent = `Bound to: ${credId}`;
     }
 
     copyBtn.onclick = async () => {
@@ -331,10 +329,10 @@
         document.execCommand('copy');
         document.body.removeChild(ta);
       }
-      copyBtn.textContent = `已复制 ${currentToken}`;
+      copyBtn.textContent = `Copied ${currentToken}`;
       copyBtn.classList.add('ok');
       setTimeout(() => {
-        copyBtn.textContent = '复制审批码发给 AI';
+        copyBtn.textContent = 'Copy Approval Token';
         copyBtn.classList.remove('ok');
       }, 1600);
     };

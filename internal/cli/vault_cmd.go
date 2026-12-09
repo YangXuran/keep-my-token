@@ -61,7 +61,7 @@ func newUnlockCmd(globalProfile *string) *cobra.Command {
 			}
 			fmt.Printf("Vault unlocked in memory (zero key on disk). Auto-locks at %s (TTL=%s).\n",
 				rec.ExpiresAt.Local().Format(time.RFC3339), ttl)
-			fmt.Println("Run `kmt lock` anytime to immediately wipe the key from memory.")
+			fmt.Println("Run `kpt lock` anytime to immediately wipe the key from memory.")
 			return nil
 		},
 	}
@@ -113,7 +113,7 @@ func newVaultCmd(globalProfile *string) *cobra.Command {
 				rem := time.Until(rec.ExpiresAt).Round(time.Second)
 				fmt.Printf("Memory Agent:   UNLOCKED (pid=%d, auto-lock in %s)\n", rec.PID, rem)
 			} else {
-				fmt.Println("Memory Agent:   LOCKED (run `kmt unlock` to unlock file vault in memory)")
+				fmt.Println("Memory Agent:   LOCKED (run `kpt unlock` to unlock file vault in memory)")
 			}
 
 			if _, err := os.Stat(app.paths.VaultFile); err == nil {
@@ -124,7 +124,7 @@ func newVaultCmd(globalProfile *string) *cobra.Command {
 
 			if _, err := os.Stat(app.paths.VaultKeyFile); err == nil {
 				fmt.Printf("WARNING:        Legacy plaintext keyfile exists at %s!\n", app.paths.VaultKeyFile)
-				fmt.Println("                Remove it and use `kmt unlock` (memory-only) to prevent offline malware scanning.")
+				fmt.Println("                Remove it and use `kpt unlock` (memory-only) to prevent offline malware scanning.")
 			} else {
 				fmt.Println("Disk Keyfile:   NONE (safe against offline disk scanning)")
 			}

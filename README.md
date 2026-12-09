@@ -1,89 +1,92 @@
-# keep-my-token (`kmt`)
+# keep-my-token (`kpt`)
 
-跨平台、面向全局 AI Agents 的**零上下文泄露凭据管理器**（支持 Linux / macOS / Windows，纯 Go 单二进制）。
+A cross-platform, **zero-leak credential manager for global AI agents** (Linux / macOS / Windows, single static Go binary).
 
-## 核心特性
+Keep raw API tokens, SSH passwords, and private keys **out of LLM context windows** while allowing any agent to discover credentials, execute authorized work, share pre-authenticated terminal sessions with humans, and record environment quirks.
 
-1. **双安全级别隔离**：
-   - **普通安全级别（`standard` / `env`）**：通过 `kmt run -i <id> -- <cmd>` 仅向子进程注入环境变量，拦截 `env`/`printenv`，并对 `stdout`/`stderr` 进行跨分块流式脱敏（原始明文 / Base64 / URL 编码）。
-   - **高安全级别（`high` / `session`）**：面向 SSH 密码、私钥、跳板机等高敏凭据，拒绝导出环境变量；通过一次性本地 IPC 票据在后台完成登录、擦除内存密钥后，交出 **`tmux` 共享会话**（支持人类 `kmt session attach` 实时旁观/接管）或 **跨平台内置会话（Windows / 无 tmux 环境无缝回退）**。
-2. **防篡改对话内审批（HMAC-SHA256 + 离线 iPhone PWA）**：
-   - 审批码将 `30s时间窗 | cred_id | grant`（如 `15m`、`1h` 或单次 `1x`）一起做 HMAC-SHA256 签名，AI 无法篡改租约时长、无法掉包目标凭据，且单次消费防重放。
-   - 二进制内置单文件离线 iPhone PWA 签名器（纯 JS HMAC-SHA256，零外部依赖），通过 `kmt approval serve-signer` 在 Safari 添加到主屏幕即可离线使用。
-3. **元数据与密文彻底分离**：
-   - 明文目录 `~/.kmt/catalog.yaml` 供 Agent 通过 `kmt search` / `kmt info` 查找凭据句柄。
-   - 密文默认存入系统原生钥匙串（macOS Keychain / Windows Credential Manager / Linux Secret Service），无头 Linux / 容器自动降级为 `AES-256-GCM + Argon2id` 加密文件（`~/.kmt/vault.enc`）。
-4. **静态分级权限（Profile RBAC）**：
-   - 通过 `KMT_PROFILE` 或 `--profile` 控制不同 Agent 的访问范围（内置 `default`、`standard-only`、`readonly`、`ops`，可通过 `kmt profile init` 自定义）。
-5. **双层登录 Quirk Skill 体系**：
-   - `~/.kmt/quirks/<id>.yaml`：结构化 SSH 登录剧本（老旧 KEX/Cipher、Keyboard-Interactive、跳板机 `expect/send` 菜单交互、登录后初始化命令）。
-   - `~/.kmt/quirks/<id>.md`：面向 Agent 的环境避坑 Skill 笔记，通过 `kmt info` / `kmt session open` 自动呈现，并支持 Agent 用 `kmt quirk note` 沉淀经验（自动脱敏）。
+## Key Features
 
-## 文档与规划
+1. **Dual-Tier Execution Isolation**:
+   - **Standard Tier (`standard` / `env`)**: `kpt run -i <id> -- <cmd>` injects secrets exclusively into the child process environment, blocks env-dumping utilities (`env`, `printenv`), and applies chunk-boundary streaming redaction across `stdout`/`stderr` (raw, Base64, and URL-encoded forms).
+   - **High-Security Tier (`high` / `session`)**: Designed for SSH passwords, private keys, and bastion hosts. Refuses env export; authenticates out-of-band via a one-time loopback IPC ticket, wipes secrets from memory, and hands over a **shared `tmux` session** (`kpt session attach` for live human observation/takeover) or a **built-in cross-platform session daemon** (seamless fallback on Windows and minimal Linux hosts without `tmux`).
+2. **Tamper-Proof In-Chat Approvals (HMAC-SHA256 + Offline iPhone PWA)**:
+   - Approval tokens cryptographically bind `30s_time_step | cred_id | grant` (e.g. `15m`, `1h`, or single-use `1x`) using HMAC-SHA256. Agents cannot stretch lease duration, swap target credentials, or replay a consumed token.
+   - Embeds a standalone single-file offline iPhone PWA signer (pure-JS HMAC-SHA256, zero external dependencies). Run `kpt approval serve-signer` to open in iPhone Safari and **Add to Home Screen**.
+3. **Offline Malware Resistance (Memory-Only Vault Unlock)**:
+   - Uses OS native keyrings by default (macOS Keychain / Windows Credential Manager / Linux Secret Service).
+   - In encrypted file mode (`KPT_VAULT_BACKEND=file` or headless Linux), `kpt` **never writes a `.vault.key` file to disk by default**. Run `kpt unlock --ttl 12h` once to hold the master passphrase strictly in RAM; run `kpt lock` (or let TTL expire) to wipe it immediately.
+4. **Metadata / Secret Separation & Static RBAC Profiles**:
+   - Plaintext metadata catalog (`~/.kpt/catalog.yaml`) enables fast agent discovery via `kpt search` / `kpt info` without exposing secret values.
+   - Static RBAC profiles (`default`, `standard-only`, `readonly`, `ops`) govern which tiers/tags each agent profile may access (`KPT_PROFILE` or `--profile`).
+5. **Dual-Layer Login Quirk Skill System**:
+   - `~/.kpt/quirks/<id>.yaml`: Structured SSH login playbooks (legacy KEX/ciphers, keyboard-interactive auth, bastion `expect/send` menus, post-login init commands).
+   - `~/.kpt/quirks/<id>.md`: Agent-facing Markdown pitfall notes automatically surfaced by `kpt info` and `kpt session open`, with auto-redacted note recording via `kpt quirk note`.
 
-- [方案调研报告](docs/01-survey.md)
-- [架构设计方案](docs/02-architecture.md)
-- [开发计划与路线图 (TODO)](TODO.md)
-- [全局 Agent Skill 模板](skills/keep-my-token/SKILL.md)
+## Documentation & Roadmap
 
-## 快速开始
+- [Problem Survey & Threat Model](docs/01-survey.md)
+- [Architecture Design](docs/02-architecture.md)
+- [TODO & Roadmap](TODO.md)
+- [Global Agent Skill Template](skills/keep-my-token/SKILL.md)
+
+## Quick Start
 
 ```bash
-# 编译当前平台二进制
+# Build local binary
 make build
 
-# 交叉编译 macOS / Linux / Windows 五端二进制
+# Cross-compile static binaries for macOS / Linux / Windows
 make build-all
 
-# 安装全局 Agent Skill
+# Install global Agent Skill (~/.agents/skills/keep-my-token/SKILL.md)
 make install-skill
 ```
 
-### 1. 录入与使用普通凭据（Env 模式）
+### 1. Standard-Tier Credentials (`env` mode)
 ```bash
-./kmt add github-read --service github --tier standard --env-var GITHUB_TOKEN --tags "git,readonly" --desc "GitHub 只读查询"
-./kmt search github
-./kmt run -i github-read -- curl -s -H "Authorization: Bearer \$GITHUB_TOKEN" https://api.github.com/user
+./kpt add github-read --service github --tier standard --env-var GITHUB_TOKEN --tags "git,readonly" --desc "GitHub read-only API"
+./kpt search github
+./kpt run -i github-read -- curl -s -H "Authorization: Bearer \$GITHUB_TOKEN" https://api.github.com/user
 ```
 
-### 2. 录入与使用高安全 SSH 凭据（共享会话模式）
+### 2. High-Security SSH Credentials (`session` mode)
 ```bash
-./kmt add prod-bastion --service ssh --tier high --tags "prod,ssh" --host 10.0.1.50:2222 --user ops --desc "生产跳板机"
-# 可选：补充 sudo 密码槽位
-./kmt add prod-bastion --slot sudo_pass
+./kpt add prod-bastion --service ssh --tier high --tags "prod,ssh" --host 10.0.1.50:2222 --user ops --desc "Production bastion"
+# Optional: store secondary secret slot (e.g. sudo password or key passphrase)
+./kpt add prod-bastion --slot sudo_pass
 
-# 打开预认证共享会话（Linux/macOS 有 tmux 时自动用 tmux，Windows/无 tmux 自动用内置会话）
-./kmt session open --id prod-bastion
-./kmt session exec --id prod-bastion "uptime && df -h"
-# 人类随时可以接入共享窗口旁观或接管（tmux 模式）
-./kmt session attach --id prod-bastion
-./kmt session close --id prod-bastion
+# Open pre-authenticated shared session (uses tmux on Linux/macOS if available, builtin daemon otherwise)
+./kpt session open --id prod-bastion
+./kpt session exec --id prod-bastion "uptime && df -h"
+# Humans can attach live to watch or take over (tmux backend)
+./kpt session attach --id prod-bastion
+./kpt session close --id prod-bastion
 ```
 
-### 3. 开启防篡改对话审批与 iPhone 离线签名器
+### 3. Tamper-Proof In-Chat Approvals & Offline iPhone PWA
 ```bash
-# 初始化审批主密钥（仅显示一次 64 位 Hex）
-./kmt approval init
+# Initialize master approval HMAC key (64-char Hex, shown once)
+./kpt approval init
 
-# 局域网临时托管离线 PWA，在 iPhone Safari 打开并「添加到主屏幕」
-./kmt approval serve-signer
+# Serve embedded offline PWA over LAN -> open in iPhone Safari -> Add to Home Screen
+./kpt approval serve-signer
+# Or export standalone HTML: ./kpt approval export-signer -o kpt-signer.html
 
-# 给敏感凭据开启审批保护
-./kmt add prod-db --tier high --require-approval --host 10.0.1.60 --user ops
+# Require human approval on sensitive credentials
+./kpt add prod-db --tier high --require-approval --host 10.0.1.60 --user ops
 
-# AI 收到 APPROVAL_REQUIRED 后向人类索要审批码（如 15m-482913 或 1x-482913）并解锁
-./kmt session open --id prod-db --approval 15m-482913
+# Agent receives APPROVAL_REQUIRED, asks human in chat for token (e.g. 15m-482913 or 1x-482913), then unlocks:
+./kpt session open --id prod-db --approval 15m-482913
 ```
 
-### 4. 防离线恶意软件扫库：内存驻留解锁（零磁盘密钥文件）
-在文件加密模式（`KMT_VAULT_BACKEND=file` 或无头 Linux）下，`kmt` **默认绝不在磁盘上保存 `.vault.key`**。开机/登录后只需解锁一次，主密码仅驻留在后台进程内存中，到期自动锁库擦除：
+### 4. Memory-Only Vault Unlock (File Backend)
 ```bash
-# 输入主密码在内存中解锁 12 小时（磁盘不留任何明文密钥）
-./kmt unlock --ttl 12h
+# Unlock encrypted file vault strictly in RAM (zero keyfile on disk)
+./kpt unlock --ttl 12h
 
-# 查看安全状态（确认 Disk Keyfile: NONE）
-./kmt vault status
+# Inspect backend and verify "Disk Keyfile: NONE"
+./kpt vault status
 
-# 离开电脑或无需使用时随时立即锁库并擦除内存
-./kmt lock
+# Wipe key from memory immediately
+./kpt lock
 ```

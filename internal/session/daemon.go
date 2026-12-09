@@ -22,7 +22,7 @@ type daemonExecResp struct {
 	Error  string `json:"error,omitempty"`
 }
 
-// RunAuthDriver is the internal entrypoint (`kmt _auth-driver`) executed inside tmux
+// RunAuthDriver is the internal entrypoint (`kpt _auth-driver`) executed inside tmux
 // or as a detached cross-platform builtin session daemon.
 func RunAuthDriver(mode, brokerAddr, ticket string) error {
 	payload, err := RedeemTicket(brokerAddr, ticket)

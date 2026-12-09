@@ -53,12 +53,12 @@ func Execute() int {
 	var exitCode int
 
 	rootCmd := &cobra.Command{
-		Use:           "kmt",
+		Use:           "kpt",
 		Short:         "keep-my-token: Zero-leak credential manager for global AI agents",
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
-	rootCmd.PersistentFlags().StringVarP(&globalProfile, "profile", "p", "", "Agent RBAC profile (overrides KMT_PROFILE)")
+	rootCmd.PersistentFlags().StringVarP(&globalProfile, "profile", "p", "", "Agent RBAC profile (overrides KPT_PROFILE)")
 
 	rootCmd.AddCommand(
 		newAddCmd(&globalProfile),
@@ -388,9 +388,9 @@ func newInfoCmd(globalProfile *string) *cobra.Command {
 				fmt.Println("Approval:    required (ask human for HMAC token: <grant>-<6digits>)")
 			}
 			if meta.Mode == catalog.ModeEnv {
-				fmt.Printf("Usage:       kmt run --id %s -- <command>\n", meta.ID)
+				fmt.Printf("Usage:       kpt run --id %s -- <command>\n", meta.ID)
 			} else {
-				fmt.Printf("Usage:       kmt session open --id %s\n", meta.ID)
+				fmt.Printf("Usage:       kpt session open --id %s\n", meta.ID)
 			}
 
 			note, err := app.quirks.LoadNote(meta.EffectiveQuirkID())
@@ -586,7 +586,7 @@ func newSessionCmd(globalProfile *string) *cobra.Command {
 			}
 			rec, err := app.quirks.LoadRecipe(meta.EffectiveQuirkID())
 			if err != nil {
-				return fmt.Errorf("load login quirk recipe for %q: %w (create one with `kmt quirk init %s --host ... --user ...`)", meta.ID, err, meta.ID)
+				return fmt.Errorf("load login quirk recipe for %q: %w (create one with `kpt quirk init %s --host ... --user ...`)", meta.ID, err, meta.ID)
 			}
 			secrets := make(map[string]string)
 			defRaw, err := v.Get(vault.SecretKey(meta.ID, ""))
@@ -619,7 +619,7 @@ func newSessionCmd(globalProfile *string) *cobra.Command {
 			if sessRec.Backend == "tmux" {
 				fmt.Printf("Shared tmux:   tmux -L %s attach -t %s\n", sessRec.TmuxSocket, sessRec.TmuxName)
 			}
-			fmt.Printf("Run commands:  kmt session exec --id %s \"<command>\"\n", sessRec.ID)
+			fmt.Printf("Run commands:  kpt session exec --id %s \"<command>\"\n", sessRec.ID)
 
 			if note, err := app.quirks.LoadNote(meta.EffectiveQuirkID()); err == nil && strings.TrimSpace(note) != "" {
 				fmt.Println("\n--- Quirk Skill Notes ---")
@@ -816,7 +816,7 @@ func newProfileCmd(globalProfile *string) *cobra.Command {
 
 	pCmd.AddCommand(&cobra.Command{
 		Use:   "init",
-		Short: "Write default profiles.yaml to ~/.kmt/profiles.yaml for customization",
+		Short: "Write default profiles.yaml to ~/.kpt/profiles.yaml for customization",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			app, err := loadApp(*globalProfile)
 			if err != nil {

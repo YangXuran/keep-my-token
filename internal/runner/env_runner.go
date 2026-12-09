@@ -50,7 +50,7 @@ func Execute(store *catalog.Store, v vault.Vault, opts RunOptions) (int, error) 
 
 	binName := normalizeBinName(opts.Command[0])
 	if slices.Contains(defaultBlockedBins, binName) {
-		return 1, fmt.Errorf("command %q is blocked by kmt env-mode policy to prevent secret dumping", opts.Command[0])
+		return 1, fmt.Errorf("command %q is blocked by kpt env-mode policy to prevent secret dumping", opts.Command[0])
 	}
 
 	injectedEnv := make(map[string]string)
@@ -73,7 +73,7 @@ func Execute(store *catalog.Store, v vault.Vault, opts RunOptions) (int, error) 
 			}
 		}
 		if meta.Tier == catalog.TierHigh || meta.Mode == catalog.ModeSession {
-			return 1, fmt.Errorf("credential %q is high-security (mode=%s) and cannot be exported to env; use `kmt session open --id %s` instead", meta.ID, meta.Mode, meta.ID)
+			return 1, fmt.Errorf("credential %q is high-security (mode=%s) and cannot be exported to env; use `kpt session open --id %s` instead", meta.ID, meta.Mode, meta.ID)
 		}
 		if len(meta.AllowedBins) > 0 && !binAllowed(opts.Command[0], meta.AllowedBins) {
 			return 1, fmt.Errorf("executable %q is not in allowed_bins for credential %q (%v)", opts.Command[0], meta.ID, meta.AllowedBins)

@@ -345,7 +345,7 @@ func (l *LiveSSH) Exec(cmd string, timeout time.Duration) (string, error) {
 	if timeout <= 0 {
 		timeout = 30 * time.Second
 	}
-	tag := fmt.Sprintf("KMT_%d", time.Now().UnixNano())
+	tag := fmt.Sprintf("KPT_%d", time.Now().UnixNano())
 	startMark := "__" + tag + "_START__"
 	endMark := "__" + tag + "_END__"
 

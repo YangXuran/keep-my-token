@@ -30,7 +30,7 @@ type encryptedEnvelope struct {
 }
 
 // FileVault stores secrets encrypted with AES-256-GCM in a local file.
-// Master key resolution order: directKey (in-memory agent) -> KMT_MASTER_KEY -> legacy .vault.key (only if already present or KMT_ALLOW_KEYFILE=1).
+// Master key resolution order: directKey (in-memory agent) -> KPT_MASTER_KEY -> legacy .vault.key (only if already present or KPT_ALLOW_KEYFILE=1).
 // By default, no .vault.key is ever created on disk to prevent offline malware decryption.
 type FileVault struct {
 	mu        sync.Mutex
@@ -63,7 +63,7 @@ func (f *FileVault) masterMaterial() ([]byte, error) {
 	if len(f.directKey) > 0 {
 		return append([]byte(nil), f.directKey...), nil
 	}
-	if envKey := os.Getenv("KMT_MASTER_KEY"); envKey != "" {
+	if envKey := os.Getenv("KPT_MASTER_KEY"); envKey != "" {
 		return []byte(envKey), nil
 	}
 	if f.keyPath != "" {
@@ -74,8 +74,8 @@ func (f *FileVault) masterMaterial() ([]byte, error) {
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
 			return nil, err
 		}
-		// Only auto-create a disk keyfile if explicitly opted in via KMT_ALLOW_KEYFILE=1.
-		if os.Getenv("KMT_ALLOW_KEYFILE") == "1" {
+		// Only auto-create a disk keyfile if explicitly opted in via KPT_ALLOW_KEYFILE=1.
+		if os.Getenv("KPT_ALLOW_KEYFILE") == "1" {
 			raw := make([]byte, 32)
 			if _, err := rand.Read(raw); err != nil {
 				return nil, err
@@ -133,7 +133,7 @@ func (f *FileVault) loadMap() (map[string]string, error) {
 	}
 	pt, err := gcm.Open(nil, nonce, ct, nil)
 	if err != nil {
-		return nil, fmt.Errorf("decrypt vault (check KMT_MASTER_KEY or keyfile): %w", err)
+		return nil, fmt.Errorf("decrypt vault (check KPT_MASTER_KEY or keyfile): %w", err)
 	}
 	defer ZeroBytes(pt)
 

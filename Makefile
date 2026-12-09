@@ -1,10 +1,10 @@
-BINARY := kmt
+BINARY := kpt
 DIST_DIR := dist
 
 .PHONY: build test clean build-all install install-skill
 
 build:
-	go build -trimpath -o $(BINARY) ./cmd/kmt
+	go build -trimpath -o $(BINARY) ./cmd/kpt
 
 test:
 	go test -v -race ./...
@@ -18,11 +18,11 @@ install-skill:
 
 build-all:
 	mkdir -p $(DIST_DIR)
-	CGO_ENABLED=0 GOOS=darwin  GOARCH=arm64 go build -trimpath -o $(DIST_DIR)/$(BINARY)-darwin-arm64 ./cmd/kmt
-	CGO_ENABLED=0 GOOS=darwin  GOARCH=amd64 go build -trimpath -o $(DIST_DIR)/$(BINARY)-darwin-amd64 ./cmd/kmt
-	CGO_ENABLED=0 GOOS=linux   GOARCH=amd64 go build -trimpath -o $(DIST_DIR)/$(BINARY)-linux-amd64 ./cmd/kmt
-	CGO_ENABLED=0 GOOS=linux   GOARCH=arm64 go build -trimpath -o $(DIST_DIR)/$(BINARY)-linux-arm64 ./cmd/kmt
-	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -o $(DIST_DIR)/$(BINARY)-windows-amd64.exe ./cmd/kmt
+	CGO_ENABLED=0 GOOS=darwin  GOARCH=arm64 go build -trimpath -o $(DIST_DIR)/$(BINARY)-darwin-arm64 ./cmd/kpt
+	CGO_ENABLED=0 GOOS=darwin  GOARCH=amd64 go build -trimpath -o $(DIST_DIR)/$(BINARY)-darwin-amd64 ./cmd/kpt
+	CGO_ENABLED=0 GOOS=linux   GOARCH=amd64 go build -trimpath -o $(DIST_DIR)/$(BINARY)-linux-amd64 ./cmd/kpt
+	CGO_ENABLED=0 GOOS=linux   GOARCH=arm64 go build -trimpath -o $(DIST_DIR)/$(BINARY)-linux-arm64 ./cmd/kpt
+	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -o $(DIST_DIR)/$(BINARY)-windows-amd64.exe ./cmd/kpt
 
 clean:
 	rm -rf $(BINARY) $(DIST_DIR)

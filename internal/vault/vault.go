@@ -27,12 +27,12 @@ func SecretKey(credID, slot string) string {
 }
 
 // Open selects and initializes the best available Vault backend.
-// Controlled by KMT_VAULT_BACKEND: "auto" (default), "keyring", or "file".
+// Controlled by KPT_VAULT_BACKEND: "auto" (default), "keyring", or "file".
 func Open(paths *config.Paths) (Vault, error) {
 	if err := paths.EnsureDirs(); err != nil {
 		return nil, err
 	}
-	mode := os.Getenv("KMT_VAULT_BACKEND")
+	mode := os.Getenv("KPT_VAULT_BACKEND")
 	if mode == "" {
 		mode = "auto"
 	}
@@ -57,12 +57,12 @@ func Open(paths *config.Paths) (Vault, error) {
 		// Seamless fallback for headless Linux, containers, or CI environments.
 		return openFileOrAgent(paths)
 	default:
-		return nil, fmt.Errorf("unknown KMT_VAULT_BACKEND %q (expected auto, keyring, or file)", mode)
+		return nil, fmt.Errorf("unknown KPT_VAULT_BACKEND %q (expected auto, keyring, or file)", mode)
 	}
 }
 
 func openFileOrAgent(paths *config.Paths) (Vault, error) {
-	if os.Getenv("KMT_MASTER_KEY") != "" {
+	if os.Getenv("KPT_MASTER_KEY") != "" {
 		return NewFileVault(paths.VaultFile, paths.VaultKeyFile)
 	}
 	if rec, err := LoadAgentRecord(paths.AgentFile); err == nil && PingAgent(rec) {

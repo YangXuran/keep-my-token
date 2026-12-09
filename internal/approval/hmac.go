@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	MasterKeyVaultID = "__kmt_approval_master_key__"
+	MasterKeyVaultID = "__kpt_approval_master_key__"
 	StepSeconds      = 30
 	ClockSkewSteps   = 1 // Allow -30s, 0, +30s window tolerance
 	CountLeaseMaxTTL = 2 * time.Hour
@@ -24,7 +24,7 @@ var (
 	ErrApprovalRequired = errors.New("APPROVAL_REQUIRED")
 	ErrInvalidToken     = errors.New("invalid approval token")
 	ErrReplayDetected   = errors.New("approval token already used (replay blocked)")
-	ErrMasterKeyMissing = errors.New("approval master key not initialized (run `kmt approval init` first)")
+	ErrMasterKeyMissing = errors.New("approval master key not initialized (run `kpt approval init` first)")
 )
 
 // ParsedGrant represents a validated lease grant specification (either duration or use-count).

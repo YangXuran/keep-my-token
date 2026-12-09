@@ -19,9 +19,9 @@ import (
 	"time"
 )
 
-var ErrVaultLocked = errors.New("vault is locked: run `kmt unlock` to unlock in memory (zero key on disk)")
+var ErrVaultLocked = errors.New("vault is locked: run `kpt unlock` to unlock in memory (zero key on disk)")
 
-// AgentRecord stores connection metadata for the in-memory key agent (~/.kmt/.agent.json).
+// AgentRecord stores connection metadata for the in-memory key agent (~/.kpt/.agent.json).
 // It contains NO master passphrase or secret material.
 type AgentRecord struct {
 	Addr      string    `json:"addr"`
@@ -40,7 +40,7 @@ type agentOpResp struct {
 	Error string `json:"error,omitempty"`
 }
 
-// StartKeyAgent spawns a detached `kmt _key-agent` process, hands off masterPass once over stdin
+// StartKeyAgent spawns a detached `kpt _key-agent` process, hands off masterPass once over stdin
 // (never via CLI args, env vars, or disk), and waits until the agent is ready.
 func StartKeyAgent(vaultPath, agentFile string, masterPass []byte, ttl time.Duration) (*AgentRecord, error) {
 	if len(masterPass) == 0 {
@@ -105,7 +105,7 @@ func StartKeyAgent(vaultPath, agentFile string, masterPass []byte, ttl time.Dura
 	return nil, errors.New("timed out waiting for in-memory key agent to start")
 }
 
-// RunKeyAgentDaemon is the internal entrypoint (`kmt _key-agent`) that holds the master passphrase
+// RunKeyAgentDaemon is the internal entrypoint (`kpt _key-agent`) that holds the master passphrase
 // strictly in RAM and serves vault operations over loopback until locked, signaled, or TTL expires.
 func RunKeyAgentDaemon(vaultPath, agentFile string, ttl time.Duration) error {
 	passBytes, err := io.ReadAll(os.Stdin)
@@ -273,7 +273,7 @@ func RunKeyAgentDaemon(vaultPath, agentFile string, ttl time.Duration) error {
 	return nil
 }
 
-// LoadAgentRecord reads ~/.kmt/.agent.json.
+// LoadAgentRecord reads ~/.kpt/.agent.json.
 func LoadAgentRecord(agentFile string) (*AgentRecord, error) {
 	data, err := os.ReadFile(agentFile)
 	if err != nil {

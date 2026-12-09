@@ -134,7 +134,7 @@ func runMockBastionShell(rw io.ReadWriter, wantSudo string) {
 }
 
 func extractMark(s string) string {
-	idx := strings.Index(s, "__KMT_")
+	idx := strings.Index(s, "__KPT_")
 	if idx < 0 {
 		return ""
 	}

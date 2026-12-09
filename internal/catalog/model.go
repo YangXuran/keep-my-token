@@ -45,7 +45,7 @@ func (c *CredentialMeta) EffectiveQuirkID() string {
 	return c.ID
 }
 
-// Catalog is the root YAML document stored in ~/.kmt/catalog.yaml.
+// Catalog is the root YAML document stored in ~/.kpt/catalog.yaml.
 type Catalog struct {
 	Version     int              `yaml:"version"`
 	Credentials []CredentialMeta `yaml:"credentials"`
@@ -62,7 +62,7 @@ type Profile struct {
 	AllowAll     bool     `yaml:"allow_all,omitempty" json:"allow_all,omitempty"`
 }
 
-// ProfilesConfig is stored in ~/.kmt/profiles.yaml.
+// ProfilesConfig is stored in ~/.kpt/profiles.yaml.
 type ProfilesConfig struct {
 	Version        int       `yaml:"version"`
 	DefaultProfile string    `yaml:"default_profile"`

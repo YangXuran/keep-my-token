@@ -13,7 +13,7 @@ func TestFileVaultRefusesDiskKeyfileByDefaultAndEncryptsInMemory(t *testing.T) {
 	vaultPath := filepath.Join(dir, "vault.enc")
 	keyPath := filepath.Join(dir, ".vault.key")
 
-	// 1. Without KMT_MASTER_KEY or memory unlock, FileVault must return ErrVaultLocked
+	// 1. Without KPT_MASTER_KEY or memory unlock, FileVault must return ErrVaultLocked
 	// and NEVER create a plaintext .vault.key on disk.
 	lockedVault, err := NewFileVault(vaultPath, keyPath)
 	if err != nil {

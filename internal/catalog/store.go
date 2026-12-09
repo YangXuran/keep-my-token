@@ -226,7 +226,7 @@ func (s *Store) SaveProfiles(cfg *ProfilesConfig) error {
 	return writeFileAtomic(s.profilesPath, data, 0o600)
 }
 
-// ResolveProfile looks up the effective profile using explicit flag -> KMT_PROFILE env -> default_profile.
+// ResolveProfile looks up the effective profile using explicit flag -> KPT_PROFILE env -> default_profile.
 func (s *Store) ResolveProfile(explicit string) (*Profile, error) {
 	cfg, err := s.LoadProfiles()
 	if err != nil {
@@ -234,7 +234,7 @@ func (s *Store) ResolveProfile(explicit string) (*Profile, error) {
 	}
 	name := explicit
 	if name == "" {
-		name = os.Getenv("KMT_PROFILE")
+		name = os.Getenv("KPT_PROFILE")
 	}
 	if name == "" {
 		name = cfg.DefaultProfile
