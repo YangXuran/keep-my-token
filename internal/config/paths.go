@@ -12,6 +12,7 @@ type Paths struct {
 	ProfilesFile string
 	VaultFile    string
 	VaultKeyFile string
+	AgentFile    string
 	QuirksDir    string
 	SessionsDir  string
 	LeasesFile   string
@@ -37,6 +38,7 @@ func Resolve() (*Paths, error) {
 		ProfilesFile: filepath.Join(absHome, "profiles.yaml"),
 		VaultFile:    filepath.Join(absHome, "vault.enc"),
 		VaultKeyFile: filepath.Join(absHome, ".vault.key"),
+		AgentFile:    filepath.Join(absHome, ".agent.json"),
 		QuirksDir:    filepath.Join(absHome, "quirks"),
 		SessionsDir:  filepath.Join(absHome, "sessions"),
 		LeasesFile:   filepath.Join(absHome, "leases.json"),

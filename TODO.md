@@ -4,6 +4,7 @@
 - [x] Cross-platform metadata catalog (`~/.kmt/catalog.yaml`) with fuzzy search (`kmt search` / `kmt info`)
 - [x] Static RBAC agent profiles (`default`, `standard-only`, `readonly`, `ops`)
 - [x] Cross-platform secret storage: OS keyring (macOS Keychain / Windows Credential Manager / Linux Secret Service) + headless `AES-256-GCM + Argon2id` file fallback
+- [x] Memory-only master key unlock (`kmt unlock` / `kmt lock` / `kmt vault status`): zero `.vault.key` on disk to prevent offline malware scanning, with configurable auto-lock TTL
 - [x] Standard-tier `kmt run` env injection with blocked-command policy and chunk-boundary streaming secret redaction (raw / Base64 / URL-encoded)
 - [x] High-security `kmt session` broker with one-time loopback IPC ticket handoff, pure-Go SSH driver, `tmux` shared session backend, and cross-platform builtin daemon fallback
 - [x] Dual-layer Quirk Skill system (`~/.kmt/quirks/<id>.yaml` login recipes + `~/.kmt/quirks/<id>.md` auto-redacted agent notes)

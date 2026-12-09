@@ -69,8 +69,12 @@ func Execute() int {
 		newQuirkCmd(&globalProfile),
 		newSessionCmd(&globalProfile),
 		newApprovalCmd(&globalProfile),
+		newUnlockCmd(&globalProfile),
+		newLockCmd(&globalProfile),
+		newVaultCmd(&globalProfile),
 		newProfileCmd(&globalProfile),
 		newAuthDriverCmd(),
+		newKeyAgentCmd(),
 	)
 
 	if err := rootCmd.Execute(); err != nil {

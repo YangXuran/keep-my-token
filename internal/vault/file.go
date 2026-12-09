@@ -30,14 +30,16 @@ type encryptedEnvelope struct {
 }
 
 // FileVault stores secrets encrypted with AES-256-GCM in a local file.
-// It is used on headless Linux servers, containers, or when KMT_VAULT_BACKEND=file.
+// Master key resolution order: directKey (in-memory agent) -> KMT_MASTER_KEY -> legacy .vault.key (only if already present or KMT_ALLOW_KEYFILE=1).
+// By default, no .vault.key is ever created on disk to prevent offline malware decryption.
 type FileVault struct {
 	mu        sync.Mutex
 	vaultPath string
 	keyPath   string
+	directKey []byte
 }
 
-// NewFileVault creates a FileVault backed by vaultPath and keyPath.
+// NewFileVault creates a FileVault backed by vaultPath and optional legacy keyPath.
 func NewFileVault(vaultPath, keyPath string) (*FileVault, error) {
 	return &FileVault{
 		vaultPath: vaultPath,
@@ -45,31 +47,47 @@ func NewFileVault(vaultPath, keyPath string) (*FileVault, error) {
 	}, nil
 }
 
+// NewFileVaultWithKey creates a FileVault using an explicit in-memory master key (zero disk keyfile).
+func NewFileVaultWithKey(vaultPath string, masterKey []byte) *FileVault {
+	return &FileVault{
+		vaultPath: vaultPath,
+		directKey: append([]byte(nil), masterKey...),
+	}
+}
+
 func (f *FileVault) BackendName() string {
 	return "file(aes-256-gcm)"
 }
 
 func (f *FileVault) masterMaterial() ([]byte, error) {
+	if len(f.directKey) > 0 {
+		return append([]byte(nil), f.directKey...), nil
+	}
 	if envKey := os.Getenv("KMT_MASTER_KEY"); envKey != "" {
 		return []byte(envKey), nil
 	}
-	data, err := os.ReadFile(f.keyPath)
-	if err == nil && len(data) > 0 {
-		return data, nil
+	if f.keyPath != "" {
+		data, err := os.ReadFile(f.keyPath)
+		if err == nil && len(data) > 0 {
+			return data, nil
+		}
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return nil, err
+		}
+		// Only auto-create a disk keyfile if explicitly opted in via KMT_ALLOW_KEYFILE=1.
+		if os.Getenv("KMT_ALLOW_KEYFILE") == "1" {
+			raw := make([]byte, 32)
+			if _, err := rand.Read(raw); err != nil {
+				return nil, err
+			}
+			encoded := []byte(base64.StdEncoding.EncodeToString(raw))
+			if err := os.WriteFile(f.keyPath, encoded, 0o600); err != nil {
+				return nil, fmt.Errorf("create vault keyfile: %w", err)
+			}
+			return encoded, nil
+		}
 	}
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return nil, err
-	}
-	// Generate a random 32-byte machine key stored with 0600 permissions.
-	raw := make([]byte, 32)
-	if _, err := rand.Read(raw); err != nil {
-		return nil, err
-	}
-	encoded := []byte(base64.StdEncoding.EncodeToString(raw))
-	if err := os.WriteFile(f.keyPath, encoded, 0o600); err != nil {
-		return nil, fmt.Errorf("create vault keyfile: %w", err)
-	}
-	return encoded, nil
+	return nil, ErrVaultLocked
 }
 
 func (f *FileVault) loadMap() (map[string]string, error) {

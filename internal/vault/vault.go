@@ -38,7 +38,7 @@ func Open(paths *config.Paths) (Vault, error) {
 	}
 	switch mode {
 	case "file":
-		return NewFileVault(paths.VaultFile, paths.VaultKeyFile)
+		return openFileOrAgent(paths)
 	case "keyring":
 		kv := NewKeyringVault()
 		if err := kv.Probe(); err != nil {
@@ -46,15 +46,29 @@ func Open(paths *config.Paths) (Vault, error) {
 		}
 		return kv, nil
 	case "auto":
+		// If user explicitly unlocked an in-memory file vault, prefer it.
+		if rec, err := LoadAgentRecord(paths.AgentFile); err == nil && PingAgent(rec) {
+			return NewAgentClientVault(rec), nil
+		}
 		kv := NewKeyringVault()
 		if err := kv.Probe(); err == nil {
 			return kv, nil
 		}
 		// Seamless fallback for headless Linux, containers, or CI environments.
-		return NewFileVault(paths.VaultFile, paths.VaultKeyFile)
+		return openFileOrAgent(paths)
 	default:
 		return nil, fmt.Errorf("unknown KMT_VAULT_BACKEND %q (expected auto, keyring, or file)", mode)
 	}
+}
+
+func openFileOrAgent(paths *config.Paths) (Vault, error) {
+	if os.Getenv("KMT_MASTER_KEY") != "" {
+		return NewFileVault(paths.VaultFile, paths.VaultKeyFile)
+	}
+	if rec, err := LoadAgentRecord(paths.AgentFile); err == nil && PingAgent(rec) {
+		return NewAgentClientVault(rec), nil
+	}
+	return NewFileVault(paths.VaultFile, paths.VaultKeyFile)
 }
 
 // ZeroBytes overwrites a byte slice in place to minimize secret lifetime in memory.

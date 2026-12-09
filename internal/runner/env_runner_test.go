@@ -14,10 +14,7 @@ import (
 func TestEnvRunnerInjectsScrubsAndEnforcesTiers(t *testing.T) {
 	dir := t.TempDir()
 	store := catalog.NewStore(filepath.Join(dir, "catalog.yaml"), filepath.Join(dir, "profiles.yaml"))
-	fv, err := vault.NewFileVault(filepath.Join(dir, "vault.enc"), filepath.Join(dir, ".vault.key"))
-	if err != nil {
-		t.Fatalf("vault: %v", err)
-	}
+	fv := vault.NewFileVaultWithKey(filepath.Join(dir, "vault.enc"), []byte("test-master-pass"))
 
 	secret := "tok_AbCdEfGhIjKlMnOpQrStUvWx"
 	if err := fv.Set("api-dev", []byte(secret)); err != nil {

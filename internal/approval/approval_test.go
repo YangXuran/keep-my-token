@@ -13,10 +13,7 @@ import (
 
 func TestHMACBindingPreventsTamperingSwapAndReplay(t *testing.T) {
 	dir := t.TempDir()
-	fv, err := vault.NewFileVault(filepath.Join(dir, "vault.enc"), filepath.Join(dir, ".vault.key"))
-	if err != nil {
-		t.Fatalf("vault: %v", err)
-	}
+	fv := vault.NewFileVaultWithKey(filepath.Join(dir, "vault.enc"), []byte("test-master-pass"))
 	hexKey := "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 	if err := fv.Set(MasterKeyVaultID, []byte(hexKey)); err != nil {
 		t.Fatalf("set master key: %v", err)
@@ -68,10 +65,7 @@ func TestHMACBindingPreventsTamperingSwapAndReplay(t *testing.T) {
 
 func TestSingleUseLeaseConsumesOnce(t *testing.T) {
 	dir := t.TempDir()
-	fv, err := vault.NewFileVault(filepath.Join(dir, "vault.enc"), filepath.Join(dir, ".vault.key"))
-	if err != nil {
-		t.Fatalf("vault: %v", err)
-	}
+	fv := vault.NewFileVaultWithKey(filepath.Join(dir, "vault.enc"), []byte("test-master-pass"))
 	hexKey := "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
 	_ = fv.Set(MasterKeyVaultID, []byte(hexKey))
 	key, _ := hex.DecodeString(hexKey)

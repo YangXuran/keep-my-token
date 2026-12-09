@@ -74,3 +74,16 @@ make install-skill
 # AI 收到 APPROVAL_REQUIRED 后向人类索要审批码（如 15m-482913 或 1x-482913）并解锁
 ./kmt session open --id prod-db --approval 15m-482913
 ```
+
+### 4. 防离线恶意软件扫库：内存驻留解锁（零磁盘密钥文件）
+在文件加密模式（`KMT_VAULT_BACKEND=file` 或无头 Linux）下，`kmt` **默认绝不在磁盘上保存 `.vault.key`**。开机/登录后只需解锁一次，主密码仅驻留在后台进程内存中，到期自动锁库擦除：
+```bash
+# 输入主密码在内存中解锁 12 小时（磁盘不留任何明文密钥）
+./kmt unlock --ttl 12h
+
+# 查看安全状态（确认 Disk Keyfile: NONE）
+./kmt vault status
+
+# 离开电脑或无需使用时随时立即锁库并擦除内存
+./kmt lock
+```
