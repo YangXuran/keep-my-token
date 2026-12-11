@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"os"
 	"time"
+
+	"golang.org/x/term"
 )
 
 type daemonExecReq struct {
@@ -31,18 +33,35 @@ func RunAuthDriver(mode, brokerAddr, ticket string) error {
 		return err
 	}
 
-	live, err := ConnectAndLogin(payload)
+	fd := int(os.Stdin.Fd())
+	size := defaultPTYSize
+	if mode == "tmux" {
+		state, err := term.MakeRaw(fd)
+		if err != nil {
+			err = fmt.Errorf("set tmux pane to raw mode: %w", err)
+			_ = ReportReady(brokerAddr, ticket, ReadyReport{OK: false, Error: err.Error()})
+			return err
+		}
+		defer term.Restore(fd, state)
+		if width, height, err := term.GetSize(fd); err == nil && width > 0 && height > 0 {
+			size = ptySize{width: width, height: height}
+		}
+	}
+
+	live, err := connectAndLogin(payload, size)
 	if err != nil {
 		_ = ReportReady(brokerAddr, ticket, ReadyReport{OK: false, Error: err.Error()})
 		return err
 	}
 	defer func() { _ = live.Close() }()
 
-	// Clear login banner/prompt output before handing off.
+	// Clear login output before exposing the session.
 	live.ClearBuffer()
 
 	switch mode {
 	case "tmux":
+		stopResize := live.trackTerminalResize(fd, size)
+		defer stopResize()
 		_ = ReportReady(brokerAddr, ticket, ReadyReport{
 			OK:  true,
 			PID: os.Getpid(),

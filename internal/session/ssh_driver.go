@@ -24,17 +24,28 @@ type LiveSSH struct {
 	stdout   io.Reader
 	redactor *redactor.Redactor
 
-	mu      sync.Mutex
-	buf     bytes.Buffer
-	maxBuf  int
-	closed  bool
-	closeCh chan struct{}
-	notify  chan struct{}
+	mu          sync.Mutex
+	buf         bytes.Buffer
+	maxBuf      int
+	closed      bool
+	closeCh     chan struct{}
+	notify      chan struct{}
+	terminalOut *io.PipeWriter
 }
+
+type ptySize struct {
+	width, height int
+}
+
+var defaultPTYSize = ptySize{width: 120, height: 40}
 
 // ConnectAndLogin establishes an SSH session, runs any Quirk expect/send steps and post-login init,
 // and returns a clean authenticated shell with all secret references scrubbed.
 func ConnectAndLogin(payload *AuthPayload) (*LiveSSH, error) {
+	return connectAndLogin(payload, defaultPTYSize)
+}
+
+func connectAndLogin(payload *AuthPayload, size ptySize) (*LiveSSH, error) {
 	rec := payload.Recipe
 	host := rec.Host
 	if host == "" {
@@ -113,7 +124,7 @@ func ConnectAndLogin(payload *AuthPayload) (*LiveSSH, error) {
 		ssh.TTY_OP_ISPEED: 14400,
 		ssh.TTY_OP_OSPEED: 14400,
 	}
-	if err := sess.RequestPty(termType, 40, 120, modes); err != nil {
+	if err := sess.RequestPty(termType, size.height, size.width, modes); err != nil {
 		_ = sess.Close()
 		_ = client.Close()
 		return nil, fmt.Errorf("ssh request pty: %w", err)
@@ -270,7 +281,15 @@ func expandSecretPlaceholders(tpl string, secrets map[string]string) string {
 }
 
 func (l *LiveSSH) readLoop() {
-	defer close(l.closeCh)
+	defer func() {
+		l.mu.Lock()
+		close(l.closeCh)
+		terminalOut := l.terminalOut
+		l.mu.Unlock()
+		if terminalOut != nil {
+			_ = terminalOut.Close()
+		}
+	}()
 	tmp := make([]byte, 4096)
 	for {
 		n, err := l.stdout.Read(tmp)
@@ -282,10 +301,16 @@ func (l *LiveSSH) readLoop() {
 				excess := l.buf.Len() - l.maxBuf
 				l.buf.Next(excess)
 			}
+			terminalOut := l.terminalOut
 			l.mu.Unlock()
 			select {
 			case l.notify <- struct{}{}:
 			default:
+			}
+			if terminalOut != nil {
+				if _, err := terminalOut.Write(clean); err != nil {
+					return
+				}
 			}
 		}
 		if err != nil {
@@ -394,35 +419,35 @@ func (l *LiveSSH) Exec(cmd string, timeout time.Duration) (string, error) {
 
 // AttachPipes bridges an interactive terminal (stdin/stdout) directly to the live SSH session.
 func (l *LiveSSH) AttachPipes(in io.Reader, out io.Writer) error {
-	// Flush existing snapshot first so user sees prompt context.
-	if snap := l.Snapshot(); snap != "" {
-		_, _ = io.WriteString(out, snap)
+	reader, writer := io.Pipe()
+	defer reader.Close()
+
+	// Subscribe under the same lock as the snapshot so no output is lost or replayed.
+	l.mu.Lock()
+	snapshot := l.buf.String()
+	select {
+	case <-l.closeCh:
+		_ = writer.Close()
+	default:
+		l.terminalOut = writer
 	}
-	errCh := make(chan error, 2)
+	l.mu.Unlock()
+	if _, err := io.WriteString(out, snapshot); err != nil {
+		return err
+	}
 
 	go func() {
-		_, err := io.Copy(l.stdin, in)
-		errCh <- err
-	}()
-
-	go func() {
-		lastLen := len(l.Snapshot())
-		for {
-			select {
-			case <-l.notify:
-				snap := l.Snapshot()
-				if len(snap) > lastLen {
-					_, _ = io.WriteString(out, snap[lastLen:])
-					lastLen = len(snap)
-				}
-			case <-l.closeCh:
-				errCh <- nil
-				return
-			}
+		if _, err := io.Copy(l.stdin, in); err != nil {
+			_ = writer.CloseWithError(err)
+			return
+		}
+		if err := l.stdin.Close(); err != nil {
+			_ = writer.CloseWithError(err)
 		}
 	}()
 
-	return <-errCh
+	_, err := io.Copy(out, reader)
+	return err
 }
 
 // Wait blocks until the SSH session closes.

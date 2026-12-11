@@ -15,6 +15,69 @@ import (
 	"golang.org/x/crypto/ssh"
 )
 
+func TestAttachPipesStreamsPastHistoryLimit(t *testing.T) {
+	remote, send := io.Pipe()
+	input, keys := io.Pipe()
+	terminal, output := io.Pipe()
+	defer remote.Close()
+	defer send.Close()
+	defer input.Close()
+	defer keys.Close()
+	defer terminal.Close()
+	defer output.Close()
+
+	live := &LiveSSH{
+		stdin:   keys,
+		stdout:  remote,
+		maxBuf:  64,
+		closeCh: make(chan struct{}),
+		notify:  make(chan struct{}, 1),
+	}
+	go live.readLoop()
+	const prompt = "fixture$ "
+	if _, err := io.WriteString(send, prompt); err != nil {
+		t.Fatal(err)
+	}
+	if err := live.WaitForRegex(`fixture\$ `, time.Second); err != nil {
+		t.Fatal(err)
+	}
+	go func() {
+		_ = output.CloseWithError(live.AttachPipes(input, output))
+	}()
+
+	payload := strings.Repeat("x", 5000) + "\r\nvisible after history rolled\r\n"
+	type result struct {
+		text string
+		err  error
+	}
+	got := make(chan result, 1)
+	go func() {
+		// Ensure the prompt has been handed off before flooding the retained history.
+		prefix := make([]byte, len(prompt))
+		if _, err := io.ReadFull(terminal, prefix); err != nil {
+			got <- result{err: err}
+			return
+		}
+		go func() {
+			_, err := io.WriteString(send, payload)
+			_ = send.CloseWithError(err)
+		}()
+		rest, err := io.ReadAll(terminal)
+		got <- result{text: string(prefix) + string(rest), err: err}
+	}()
+	select {
+	case out := <-got:
+		if out.err != nil {
+			t.Fatal(out.err)
+		}
+		if want := prompt + payload; out.text != want {
+			t.Fatalf("interactive output: got %d bytes, want %d", len(out.text), len(want))
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("timed out waiting for interactive output")
+	}
+}
+
 // startMockBastionSSH starts an in-process SSH server that simulates:
 // 1. Password authentication
 // 2. Bastion menu ("Opt>") requiring selection "2"
