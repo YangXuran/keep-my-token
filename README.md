@@ -90,3 +90,35 @@ make install-skill
 # Wipe key from memory immediately
 ./kpt lock
 ```
+
+### 5. Export and Import Credentials
+
+```bash
+# Source machine: export all credentials from the active backend
+./kpt export credentials.kpt
+
+# Or export selected credentials (repeat --id for each one)
+./kpt export selected.kpt --id github-read --id prod-bastion
+
+# Destination machine: restore into an unlocked file vault
+export KPT_VAULT_BACKEND=file
+./kpt unlock
+./kpt import credentials.kpt
+```
+
+Use `KPT_VAULT_BACKEND=keyring` to select the native keyring on either machine.
+When switching backends on the same machine, set `KPT_HOME` to a new directory
+on the destination side so the source catalog does not conflict with the import.
+The native keyring's credential namespace is shared across `KPT_HOME` directories
+for the OS user.
+
+The archive encrypts credential metadata, secret slots, and linked SSH recipes
+and notes. It has its own passphrase, which `kpt` prompts for without echoing.
+For automation, `--pass-stdin` reads it from standard input. Import merges into
+the target and rejects conflicting credential IDs, secret keys, or quirk files.
+
+The active profile applies to both commands. Credentials marked as requiring
+human approval also need an active approval lease to export. During migration,
+copy any custom `profiles.yaml` separately before importing and set up approval
+signing on the destination. The archive carries each credential's approval
+setting. Approval signing keys, active leases, and live sessions stay local.

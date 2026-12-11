@@ -32,6 +32,11 @@ func newApprovalCmd(globalProfile *string) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			release, err := app.lockCredentials(cmd.Context(), v)
+			if err != nil {
+				return err
+			}
+			defer release()
 			if !forceInit {
 				if existing, err := v.Get(approval.MasterKeyVaultID); err == nil && len(existing) > 0 {
 					vault.ZeroBytes(existing)

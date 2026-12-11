@@ -62,6 +62,8 @@ func Execute() int {
 
 	rootCmd.AddCommand(
 		newAddCmd(&globalProfile),
+		newExportCmd(&globalProfile),
+		newImportCmd(&globalProfile),
 		newDeleteCmd(&globalProfile),
 		newSearchCmd(&globalProfile),
 		newInfoCmd(&globalProfile),
@@ -129,6 +131,11 @@ func newAddCmd(globalProfile *string) *cobra.Command {
 			if len(strings.TrimSpace(string(secretBytes))) == 0 {
 				return errors.New("secret value cannot be empty")
 			}
+			release, err := app.lockCredentials(cmd.Context(), v)
+			if err != nil {
+				return err
+			}
+			defer release()
 
 			// If adding an extra slot (e.g. sudo_pass / passphrase) to an existing credential.
 			if slot != "" && slot != "default" {
@@ -292,6 +299,11 @@ func newDeleteCmd(globalProfile *string) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			release, err := app.lockCredentials(cmd.Context(), v)
+			if err != nil {
+				return err
+			}
+			defer release()
 			meta, _ := app.store.Get(id)
 			_ = v.Delete(vault.SecretKey(id, ""))
 			if meta != nil {
@@ -485,10 +497,16 @@ func newQuirkCmd(globalProfile *string) *cobra.Command {
 			}
 			id := args[0]
 			text := strings.Join(args[1:], " ")
+			v, vaultErr := vault.Open(app.paths)
+			release, err := app.lockCredentials(cmd.Context(), v)
+			if err != nil {
+				return err
+			}
+			defer release()
 
 			// Build redactor from stored secrets for this credential so notes never leak secrets.
 			var entries []redactor.SecretEntry
-			if v, err := vault.Open(app.paths); err == nil {
+			if vaultErr == nil {
 				if raw, err := v.Get(vault.SecretKey(id, "")); err == nil {
 					entries = append(entries, redactor.SecretEntry{Label: id, Value: raw})
 				}
@@ -523,6 +541,11 @@ func newQuirkCmd(globalProfile *string) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			release, err := app.lockCredentials(cmd.Context(), nil)
+			if err != nil {
+				return err
+			}
+			defer release()
 			rec := &quirk.Recipe{
 				ID:         args[0],
 				Transport:  "ssh",

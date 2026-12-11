@@ -6,10 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"sync"
 	"time"
 
 	"github.com/YangXuran/keep-my-token/internal/vault"
+	"github.com/gofrs/flock"
 )
 
 // Lease represents an active time-limited and/or use-limited approval for a credential.
@@ -28,12 +28,19 @@ type leaseState struct {
 
 // Store manages approval leases and replay protection in ~/.kpt/leases.json.
 type Store struct {
-	mu   sync.Mutex
 	path string
 }
 
 func NewStore(leasesPath string) *Store {
 	return &Store{path: leasesPath}
+}
+
+func (s *Store) lock() (func(), error) {
+	lock := flock.New(s.path + ".lock")
+	if err := lock.Lock(); err != nil {
+		return nil, fmt.Errorf("lock approval leases: %w", err)
+	}
+	return func() { _ = lock.Close() }, nil
 }
 
 func (s *Store) load() (*leaseState, error) {
@@ -116,8 +123,11 @@ func (s *Store) VerifyAndGrant(v vault.Vault, credID, tokenStr string, now time.
 		return nil, err
 	}
 
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	release, err := s.lock()
+	if err != nil {
+		return nil, err
+	}
+	defer release()
 	st, err := s.load()
 	if err != nil {
 		return nil, err
@@ -154,8 +164,11 @@ func (s *Store) CheckAndConsume(v vault.Vault, credID, inlineToken string, now t
 		}
 	}
 
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	release, err := s.lock()
+	if err != nil {
+		return nil, err
+	}
+	defer release()
 	st, err := s.load()
 	if err != nil {
 		return nil, err
@@ -184,8 +197,11 @@ func (s *Store) CheckAndConsume(v vault.Vault, credID, inlineToken string, now t
 
 // ListActive returns all non-expired active leases.
 func (s *Store) ListActive(now time.Time) ([]Lease, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	release, err := s.lock()
+	if err != nil {
+		return nil, err
+	}
+	defer release()
 	st, err := s.load()
 	if err != nil {
 		return nil, err
@@ -202,8 +218,11 @@ func (s *Store) ListActive(now time.Time) ([]Lease, error) {
 
 // Revoke removes one lease or all leases.
 func (s *Store) Revoke(credID string, all bool) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	release, err := s.lock()
+	if err != nil {
+		return err
+	}
+	defer release()
 	st, err := s.load()
 	if err != nil {
 		return err
